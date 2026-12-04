@@ -1,0 +1,49 @@
+# Local credentials and connection configuration
+.env
+.env.*
+!.env.example
+connections.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime logs and user data
+/logs/
+*.log
+*.jsonl
+/database-backups/
+/backups/
+
+# Python environments and generated files
+/.venv/
+/venv/
+/env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Build and distribution output
+/build/
+/dist/
+*.egg-info/
+
+# Internal project instructions and development records
+/openspec/
+/AGENTS.md
+/.codex/
+/tests/
+/docs/distribution.md
+
+# Local editor and operating-system files
+/.cursor/
+/.vscode/
+/.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

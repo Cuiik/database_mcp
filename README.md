@@ -1,0 +1,78 @@
+# Database MCP
+
+Database MCP 是一个运行在使用者本机的 Python STDIO MCP，用于安全地访问 Oracle、达梦、MySQL 和 SQL Server。客户端启动 MCP 后，数据库流量通过本机网络发送；如果数据库只能通过 VPN 访问，请在运行 MCP 的电脑上连接 VPN。
+
+## 功能
+
+- 查看数据库 schema、表和表结构；对简单表查询使用专用工具。
+- 使用经过校验的只读 SQL 执行复杂查询。
+- 通过结构化参数执行受控的 `UPDATE`、`INSERT` 和 DDL 操作。
+- 记录每次 SQL 执行尝试，并在写操作前生成要求的数据备份或变更记录。
+
+## 环境要求
+
+- Windows 或 macOS。
+- Python 3.11 或 3.12，以及 [uv](https://docs.astral.sh/uv/)。
+- 数据库和客户端驱动的系统依赖。达梦、SQL Server 等驱动可能需要额外原生库；详见[安装说明](docs/installation.md)。
+
+## 安装和配置
+
+在项目根目录安装核心依赖和需要的数据库驱动。以下以 MySQL 为例：
+
+```shell
+uv sync --extra mysql
+```
+
+将 `mysql` 替换为 `oracle`、`dameng` 或 `sqlserver`；需要多个驱动时可重复指定 `--extra`。
+
+配置本地连接：
+
+```shell
+uv run database-mcp configure
+```
+
+向导会在本机收集连接信息，并通过 Windows Credential Manager 或 macOS Keychain 保存密码。也可以在本机客户端或操作系统中设置私有环境变量。连接配置、密码和凭据不要提交到 Git，也不要粘贴到聊天中。
+
+手动启动 MCP 的命令是：
+
+```shell
+uv run database-mcp
+```
+
+日常使用通常由 Codex、Cursor、WorkBuddy 或智能交付平台等客户端通过 STDIO 启动和管理 MCP。客户端配置步骤见[客户端接入说明](docs/clients/)；数据库驱动、连接配置和 VPN 要在运行 MCP 的本机准备。
+
+## Agent 使用规则
+
+### 连接选择
+
+- 每个新对话开始时都没有默认数据库连接。Agent 应先调用 `list_connections`，再让使用者选择连接作为当前对话默认，或仅用于本次任务。
+- 当前对话明确指定另一个连接时，仅对本次任务生效；只有使用者明确要求时才更换当前对话默认。
+- 这是避免不同对话误用上下文的流程约束，不会限制 MCP 中已加载的连接，也不替代数据库账号权限。
+- 读操作可按最小权限原则使用只读账号。写操作必须明确选择或确认可写连接。
+
+### 查询和写入安全
+
+- 简单 schema、表和结构查询优先使用专用工具。
+- 通用 SQL 只允许一条经过校验的只读 `SELECT` 或 `WITH ... SELECT` 查询。
+- 不提供或执行删除操作，包括 `DELETE`、`DROP`、`TRUNCATE`、表重命名和删除列。
+- `UPDATE`、`INSERT` 和 DDL 必须使用结构化输入；不接受原始 `UPDATE`/`INSERT`/DDL SQL 或原始 `WHERE` SQL 片段。
+- 每次写入前都要确认备份目录，查询或预检影响范围，成功写出所需的 JSONL 数据备份或变更记录，再展示影响范围和预览。备份失败时不得继续。
+- 每个准备好的变更组都需要单独明确确认；目标、条件、值或 DDL 变化后必须重新预检和确认。
+- 新建表没有既有表数据需要导出，但仍会保存建表变更记录。
+
+## 日志和备份
+
+- MCP 执行日志位于项目的 `logs/database-mcp/`，保留六个月。日志记录语句执行尝试，包括被拒绝的请求；不记录凭据、绑定参数值或查询结果行，但 SQL 中直接写入的字面量可能出现在日志中。
+- 写操作的数据备份和变更记录保存在使用者选定的工程目录或其他指定位置，位于 MCP 项目之外，并且不会自动清理。
+- `logs/`、备份文件、查询结果和数据库导出属于本机或业务数据，不应提交到 Git。
+
+## 文档
+
+- [安装和本地连接](docs/installation.md)
+- [Codex 接入](docs/clients/codex.md)
+- [Cursor 接入](docs/clients/cursor.md)
+- [WorkBuddy 接入](docs/clients/workbuddy.md)
+
+## 许可证
+
+当前仓库没有声明许可证。将仓库设为私有不等于授予公开使用或再分发权限；公开发布或授权他人分发前，需要先确定许可证并添加 `LICENSE` 文件。
