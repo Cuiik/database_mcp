@@ -13,7 +13,7 @@ class WriteValidationError(ValueError):
     """Raised when structured write input is incomplete or unsafe."""
 
 
-_ENGINES = {"oracle", "dameng", "mysql", "sqlserver"}
+_ENGINES = {"oracle", "dameng", "mysql", "sqlserver", "postgres"}
 _COLUMN_KEYS = {"name", "type", "length", "precision", "scale", "nullable", "default", "unique"}
 
 
@@ -35,7 +35,7 @@ def _literal(value: Any, engine: str) -> str:
     if value is None:
         return "NULL"
     if isinstance(value, bool):
-        if engine == "mysql":
+        if engine in {"mysql", "postgres"}:
             return "TRUE" if value else "FALSE"
         return "1" if value else "0"
     if isinstance(value, int):
@@ -61,9 +61,15 @@ def _type_sql(engine: str, column: Mapping[str, Any]) -> str:
     length = column.get("length")
     precision = column.get("precision")
     scale = column.get("scale", 0)
-    if type_name in {"varchar", "binary"}:
+    if type_name == "varchar":
         if not isinstance(length, int) or not 1 <= length <= 2000:
-            raise WriteValidationError(f"{type_name} requires length from 1 to 2000.")
+            raise WriteValidationError("varchar requires length from 1 to 2000.")
+    if type_name == "binary":
+        if engine == "postgres":
+            if "length" in column:
+                raise WriteValidationError("PostgreSQL BYTEA does not support a length constraint.")
+        elif not isinstance(length, int) or not 1 <= length <= 2000:
+            raise WriteValidationError("binary requires length from 1 to 2000.")
     if type_name == "decimal":
         if not isinstance(precision, int) or not 1 <= precision <= 38:
             raise WriteValidationError("decimal requires precision from 1 to 38.")
@@ -71,28 +77,28 @@ def _type_sql(engine: str, column: Mapping[str, Any]) -> str:
             raise WriteValidationError("decimal scale must be between 0 and precision.")
 
     if type_name == "integer":
-        return {"oracle": "NUMBER(10)", "dameng": "INT", "mysql": "INT", "sqlserver": "INT"}[engine]
+        return {"oracle": "NUMBER(10)", "dameng": "INT", "mysql": "INT", "sqlserver": "INT", "postgres": "INTEGER"}[engine]
     if type_name == "bigint":
-        return {"oracle": "NUMBER(19)", "dameng": "BIGINT", "mysql": "BIGINT", "sqlserver": "BIGINT"}[engine]
+        return {"oracle": "NUMBER(19)", "dameng": "BIGINT", "mysql": "BIGINT", "sqlserver": "BIGINT", "postgres": "BIGINT"}[engine]
     if type_name == "decimal":
         return f"DECIMAL({precision},{scale})"
     if type_name == "varchar":
         return {
             "oracle": f"VARCHAR2({length})", "dameng": f"VARCHAR({length})",
-            "mysql": f"VARCHAR({length})", "sqlserver": f"NVARCHAR({length})",
+            "mysql": f"VARCHAR({length})", "sqlserver": f"NVARCHAR({length})", "postgres": f"VARCHAR({length})",
         }[engine]
     if type_name == "text":
-        return {"oracle": "CLOB", "dameng": "CLOB", "mysql": "TEXT", "sqlserver": "NVARCHAR(MAX)"}[engine]
+        return {"oracle": "CLOB", "dameng": "CLOB", "mysql": "TEXT", "sqlserver": "NVARCHAR(MAX)", "postgres": "TEXT"}[engine]
     if type_name == "date":
         return "DATE"
     if type_name == "datetime":
-        return {"oracle": "TIMESTAMP", "dameng": "TIMESTAMP", "mysql": "DATETIME", "sqlserver": "DATETIME2"}[engine]
+        return {"oracle": "TIMESTAMP", "dameng": "TIMESTAMP", "mysql": "DATETIME", "sqlserver": "DATETIME2", "postgres": "TIMESTAMP"}[engine]
     if type_name == "boolean":
-        return {"oracle": "NUMBER(1)", "dameng": "BIT", "mysql": "BOOLEAN", "sqlserver": "BIT"}[engine]
+        return {"oracle": "NUMBER(1)", "dameng": "BIT", "mysql": "BOOLEAN", "sqlserver": "BIT", "postgres": "BOOLEAN"}[engine]
     if type_name == "binary":
         return {
             "oracle": f"RAW({length})", "dameng": f"VARBINARY({length})",
-            "mysql": f"VARBINARY({length})", "sqlserver": f"VARBINARY({length})",
+            "mysql": f"VARBINARY({length})", "sqlserver": f"VARBINARY({length})", "postgres": "BYTEA",
         }[engine]
     raise WriteValidationError(f"Unsupported common column type: {type_name}")
 
@@ -137,7 +143,7 @@ def compile_update(
             key = f"set{index}"
             named[key] = value
             placeholder = f":{key}"
-        elif engine == "mysql":
+        elif engine in {"mysql", "postgres"}:
             positional.append(value)
             placeholder = "%s"
         else:
@@ -173,7 +179,7 @@ def compile_insert(
         parameters: tuple[Any, ...] | dict[str, Any] = {
             f"v{index}": row[column] for index, column in enumerate(columns)
         }
-    elif engine == "mysql":
+    elif engine in {"mysql", "postgres"}:
         placeholders = ["%s"] * len(columns)
         parameters = tuple(row[column] for column in columns)
     else:
@@ -253,6 +259,16 @@ def compile_add_or_modify_column(
         return f"ALTER TABLE {target} ALTER COLUMN {definition_parts[0]} {definition_parts[1]} {definition_parts[2]}"
     if engine == "dameng":
         return f"ALTER TABLE {target} MODIFY {definition}"
+    if engine == "postgres":
+        name = quote_identifier(column["name"], engine)
+        clauses = [f"ALTER COLUMN {name} TYPE {_type_sql(engine, column)}"]
+        if "nullable" in column:
+            clauses.append(
+                f"ALTER COLUMN {name} {'DROP' if column['nullable'] else 'SET'} NOT NULL"
+            )
+        if "default" in column:
+            clauses.append(f"ALTER COLUMN {name} SET DEFAULT {_literal(column['default'], engine)}")
+        return f"ALTER TABLE {target} " + ", ".join(clauses)
     column_definition = definition.split(" ", 1)[1]
     return f"ALTER TABLE {target} MODIFY ({definition.split(' ', 1)[0]} {column_definition})"
 

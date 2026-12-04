@@ -1,6 +1,6 @@
 ---
 name: database-mcp
-description: Use for safe database work through the local Oracle, Dameng, MySQL, or SQL Server MCP, or to connect this MCP to Codex, Cursor, WorkBuddy, or the Yonyou Intelligent Delivery Platform (智能交付平台).
+description: Use for safe database work through the local Oracle, Dameng, MySQL, SQL Server, or PostgreSQL MCP, or to connect this MCP to Codex, Cursor, WorkBuddy, Claude Code, or the Yonyou Intelligent Delivery Platform (智能交付平台).
 ---
 
 # Database MCP
@@ -27,7 +27,7 @@ Use this skill for database work through the local STDIO MCP. The MCP runs on th
 ## Read only relevant references
 
 - When choosing or setting up a database connection, read [connection and platform guidance](references/connections.md).
-- When installing, connecting, or troubleshooting this MCP in an agent app, read [agent-client setup guidance](references/clients.md). If the client is unclear, ask whether the user uses Codex, Cursor, WorkBuddy, or the Yonyou Intelligent Delivery Platform.
+- When installing, connecting, or troubleshooting this MCP in an agent app, read [agent-client setup guidance](references/clients.md). If the client is unclear, ask whether the user uses Codex, Cursor, WorkBuddy, Claude Code, or the Yonyou Intelligent Delivery Platform.
 - Before writing or adapting a raw read query, read [query guidance](references/queries.md).
 - Before any mutation, read [write, backup, and confirmation guidance](references/writes.md).
 

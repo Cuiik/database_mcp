@@ -7,7 +7,7 @@ class QueryError(ValueError):
     """Raised when a database read request cannot be safely constructed."""
 
 
-_ENGINES = {"oracle", "dameng", "mysql", "sqlserver"}
+_ENGINES = {"oracle", "dameng", "mysql", "sqlserver", "postgres"}
 _MAX_ROWS = 1000
 DEFAULT_SCHEMA_PAGE_SIZE = 50
 MAX_SCHEMA_PAGE_SIZE = _MAX_ROWS
@@ -47,7 +47,7 @@ def compile_table_page(
     if schema:
         target = quote_identifier(schema, engine) + "." + target
     offset = (page - 1) * page_size
-    if engine == "mysql":
+    if engine in {"mysql", "postgres"}:
         return f"SELECT * FROM {target} LIMIT %s OFFSET %s", (page_size, offset)
     if engine == "sqlserver":
         return (
@@ -109,6 +109,12 @@ def _schema_catalog(engine: str) -> tuple[str, str, str]:
             "name",
             "name NOT IN ('sys', 'INFORMATION_SCHEMA', 'guest')",
         )
+    if engine == "postgres":
+        return (
+            "information_schema.schemata",
+            "schema_name",
+            "schema_name <> 'information_schema' AND schema_name !~ '^pg_'",
+        )
     raise QueryError(f"Unsupported database type: {engine}")
 
 
@@ -142,7 +148,7 @@ def schema_query(
             f"{sql} OFFSET :offset ROWS FETCH NEXT :page_size ROWS ONLY",
             {"offset": offset, "page_size": page_size + 1},
         )
-    if engine == "mysql":
+    if engine in {"mysql", "postgres"}:
         return f"{sql} LIMIT %s OFFSET %s", (page_size + 1, offset)
     return f"{sql} OFFSET ? ROWS FETCH NEXT ? ROWS ONLY", (offset, page_size + 1)
 
@@ -156,6 +162,11 @@ def table_query(engine: str) -> str:
             f"WHERE owner = {placeholder} ORDER BY table_name"
         )
     if engine == "mysql":
+        return (
+            "SELECT table_schema AS schema_name, table_name FROM information_schema.tables "
+            "WHERE table_schema = %s AND table_type = 'BASE TABLE' ORDER BY table_name"
+        )
+    if engine == "postgres":
         return (
             "SELECT table_schema AS schema_name, table_name FROM information_schema.tables "
             "WHERE table_schema = %s AND table_type = 'BASE TABLE' ORDER BY table_name"
@@ -209,6 +220,41 @@ def describe_queries(engine: str) -> dict[str, str]:
             "indexes": "SELECT index_name, column_name, seq_in_index AS column_position, "
             "IF(non_unique = 0, 'UNIQUE', 'NONUNIQUE') AS uniqueness FROM information_schema.statistics "
             "WHERE table_schema = %s AND table_name = %s ORDER BY index_name, seq_in_index",
+        }
+    if engine == "postgres":
+        return {
+            "columns": "SELECT column_name, data_type, is_nullable AS nullable, "
+            "column_default, ordinal_position AS column_id FROM information_schema.columns "
+            "WHERE table_schema = %s AND table_name = %s ORDER BY ordinal_position",
+            "primary_keys": "SELECT kcu.column_name FROM information_schema.table_constraints tc "
+            "JOIN information_schema.key_column_usage kcu ON tc.constraint_catalog = kcu.constraint_catalog "
+            "AND tc.constraint_schema = kcu.constraint_schema AND tc.constraint_name = kcu.constraint_name "
+            "AND tc.table_schema = kcu.table_schema AND tc.table_name = kcu.table_name "
+            "WHERE tc.constraint_type = 'PRIMARY KEY' AND tc.table_schema = %s AND tc.table_name = %s "
+            "ORDER BY kcu.ordinal_position",
+            "foreign_keys": "SELECT src_att.attname AS column_name, ref_ns.nspname AS referenced_schema, "
+            "ref_tbl.relname AS referenced_table, ref_att.attname AS referenced_column "
+            "FROM pg_catalog.pg_constraint c "
+            "JOIN pg_catalog.pg_class src_tbl ON src_tbl.oid = c.conrelid "
+            "JOIN pg_catalog.pg_namespace src_ns ON src_ns.oid = src_tbl.relnamespace "
+            "JOIN pg_catalog.pg_class ref_tbl ON ref_tbl.oid = c.confrelid "
+            "JOIN pg_catalog.pg_namespace ref_ns ON ref_ns.oid = ref_tbl.relnamespace "
+            "CROSS JOIN LATERAL unnest(c.conkey) WITH ORDINALITY AS src_key(attnum, ordinality) "
+            "JOIN LATERAL unnest(c.confkey) WITH ORDINALITY AS ref_key(attnum, ordinality) "
+            "ON ref_key.ordinality = src_key.ordinality "
+            "JOIN pg_catalog.pg_attribute src_att ON src_att.attrelid = src_tbl.oid AND src_att.attnum = src_key.attnum "
+            "JOIN pg_catalog.pg_attribute ref_att ON ref_att.attrelid = ref_tbl.oid AND ref_att.attnum = ref_key.attnum "
+            "WHERE c.contype = 'f' AND src_ns.nspname = %s AND src_tbl.relname = %s "
+            "ORDER BY c.conname, src_key.ordinality",
+            "indexes": "SELECT idx.relname AS index_name, att.attname AS column_name, "
+            "key.ordinality AS column_position, CASE WHEN ind.indisunique THEN 'UNIQUE' ELSE 'NONUNIQUE' END AS uniqueness "
+            "FROM pg_catalog.pg_class tbl JOIN pg_catalog.pg_namespace ns ON ns.oid = tbl.relnamespace "
+            "JOIN pg_catalog.pg_index ind ON ind.indrelid = tbl.oid "
+            "JOIN pg_catalog.pg_class idx ON idx.oid = ind.indexrelid "
+            "CROSS JOIN LATERAL unnest(ind.indkey) WITH ORDINALITY AS key(attnum, ordinality) "
+            "JOIN pg_catalog.pg_attribute att ON att.attrelid = tbl.oid AND att.attnum = key.attnum "
+            "WHERE ns.nspname = %s AND tbl.relname = %s AND key.ordinality <= array_length(ind.indclass, 1) "
+            "ORDER BY idx.relname, key.ordinality",
         }
     if engine == "sqlserver":
         return {
@@ -268,6 +314,18 @@ def unique_key_query(engine: str) -> str:
             "WHERE s.name = ? AND t.name = ? AND i.is_unique = 1 AND ic.key_ordinal > 0 "
             "ORDER BY i.name, ic.key_ordinal"
         )
+    if engine == "postgres":
+        return (
+            "SELECT idx.relname AS constraint_name, CASE WHEN ind.indisprimary THEN 'P' ELSE 'U' END AS key_type, "
+            "att.attname AS column_name, key.ordinality AS ordinal_position "
+            "FROM pg_catalog.pg_class tbl JOIN pg_catalog.pg_namespace ns ON ns.oid = tbl.relnamespace "
+            "JOIN pg_catalog.pg_index ind ON ind.indrelid = tbl.oid "
+            "JOIN pg_catalog.pg_class idx ON idx.oid = ind.indexrelid "
+            "CROSS JOIN LATERAL unnest(ind.indkey) WITH ORDINALITY AS key(attnum, ordinality) "
+            "JOIN pg_catalog.pg_attribute att ON att.attrelid = tbl.oid AND att.attnum = key.attnum "
+            "WHERE ns.nspname = %s AND tbl.relname = %s AND ind.indisunique "
+            "AND key.ordinality <= array_length(ind.indclass, 1) ORDER BY idx.relname, key.ordinality"
+        )
     raise QueryError(f"Unsupported database type: {engine}")
 
 
@@ -281,4 +339,16 @@ def table_exists_query(engine: str) -> str:
         return "SELECT table_name FROM information_schema.tables WHERE table_schema = %s AND table_name = %s"
     if engine == "sqlserver":
         return "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?"
+    if engine == "postgres":
+        return (
+            "SELECT existing.existing_name AS table_name FROM ("
+            "SELECT relation.relname AS existing_name FROM pg_catalog.pg_class relation "
+            "JOIN pg_catalog.pg_namespace relation_ns ON relation_ns.oid = relation.relnamespace "
+            "WHERE relation_ns.nspname = %s AND relation.relname = %s "
+            "UNION "
+            "SELECT data_type.typname AS existing_name FROM pg_catalog.pg_type data_type "
+            "JOIN pg_catalog.pg_namespace type_ns ON type_ns.oid = data_type.typnamespace "
+            "WHERE type_ns.nspname = %s AND data_type.typname = %s"
+            ") AS existing"
+        )
     raise QueryError(f"Unsupported database type: {engine}")

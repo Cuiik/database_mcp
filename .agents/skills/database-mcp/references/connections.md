@@ -43,7 +43,7 @@ If a connection profile has a default schema, use it when a tool request omits s
 
 ## Local server and client setup
 
-The MCP is a local Python STDIO process, so database access uses the user's computer and active VPN route. Python 3.11 or 3.12 is required. To register the MCP or make the Skill available in Codex, Cursor, or WorkBuddy, read [agent-client setup guidance](clients.md). Do not put database passwords in checked-in client files. Registering this local process does not require database information and does not mean a database connection has been configured.
+The MCP is a local Python STDIO process, so database access uses the user's computer and active VPN route. Python 3.11 or 3.12 is required. To register the MCP or make the Skill available in Codex, Cursor, WorkBuddy, Claude Code, or the Yonyou Intelligent Delivery Platform, read [agent-client setup guidance](clients.md). Do not put database passwords in checked-in client files. Registering this local process does not require database information and does not mean a database connection has been configured.
 
 ## Driver notes
 
@@ -55,5 +55,6 @@ Install only the driver for the selected database:
 | Dameng | `dmPython` | Compatible DM DPI runtime and `DM_HOME`/library path. This is the native Python driver and does not need JDK/JDBC. The current official online install guide lists `win_amd64` and `x86_64` packages but no macOS wheel; on Mac, require a compatible vendor `dmPython`/DPI build and do not promise a prebuilt install. |
 | MySQL | `mysql-connector-python` | No separate native client is normally required. |
 | SQL Server | `pyodbc` | Microsoft ODBC Driver 18; macOS also needs `unixODBC`. |
+| PostgreSQL (`postgres`) | `psycopg[binary]` (Psycopg 3) | Default port is `5432`; database name is required. Binary wheels bundle client libraries when available. Check Psycopg's [installation guide](https://www.psycopg.org/psycopg3/docs/basic/install.html) for current Python/platform wheel coverage and source-build requirements. |
 
 After changing native driver installation or environment variables, restart the client so the MCP inherits the updated environment.

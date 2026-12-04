@@ -15,8 +15,8 @@ class ConfigurationError(ValueError):
     """Raised when local connection configuration is incomplete or unsafe."""
 
 
-_ENGINES = {"oracle", "dameng", "mysql", "sqlserver"}
-_DEFAULT_PORTS = {"oracle": 1521, "dameng": 5236, "mysql": 3306, "sqlserver": 1433}
+_ENGINES = {"oracle", "dameng", "mysql", "sqlserver", "postgres"}
+_DEFAULT_PORTS = {"oracle": 1521, "dameng": 5236, "mysql": 3306, "sqlserver": 1433, "postgres": 5432}
 _KEYRING_SERVICE = "database-mcp"
 
 
@@ -180,7 +180,8 @@ def _make_profile(
         raise ConfigurationError(f"No password is available for connection '{name}'.")
 
     try:
-        port = int(values.get("port", _DEFAULT_PORTS[engine]))
+        port_value = values.get("port")
+        port = int(_DEFAULT_PORTS[engine] if port_value in (None, "") else port_value)
     except (TypeError, ValueError) as exc:
         raise ConfigurationError(f"Connection '{name}' has an invalid port.") from exc
     if not 1 <= port <= 65535:
@@ -190,6 +191,8 @@ def _make_profile(
     service_name = values.get("service_name")
     if engine == "oracle" and not service_name and not database:
         raise ConfigurationError(f"Oracle connection '{name}' requires service_name.")
+    if engine == "postgres" and not database:
+        raise ConfigurationError(f"PostgreSQL connection '{name}' requires database.")
 
     return ConnectionProfile(
         name=name,

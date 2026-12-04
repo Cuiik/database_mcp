@@ -14,7 +14,7 @@ uv sync --extra mysql
 uv sync --extra mysql
 ```
 
-Replace `mysql` with one or more of `oracle`, `dameng`, `mysql`, and `sqlserver`. The test extra is `dev`. The package does not require Java. Oracle uses the Python Thin driver; Dameng uses native `dmPython`/DPI; neither requires a JDBC bridge.
+Replace `mysql` with one or more of `oracle`, `dameng`, `mysql`, `sqlserver`, and `postgres`. The test extra is `dev`. The package does not require Java. Oracle uses the Python Thin driver; Dameng uses native `dmPython`/DPI; neither requires a JDBC bridge.
 
 ### Driver-specific operating-system requirements
 
@@ -24,6 +24,9 @@ Replace `mysql` with one or more of `oracle`, `dameng`, `mysql`, and `sqlserver`
 | Dameng | `dmPython` | A compatible DM DPI library and `DM_HOME`/library path. Official online wheels currently list Windows x64 and Linux x86_64; macOS needs a compatible vendor driver/DPI build and is not verified as a prebuilt install. This is a native-driver availability limitation, not a JDK requirement. |
 | MySQL | `mysql-connector-python` | No separate client library is normally required. |
 | SQL Server | `pyodbc` | Microsoft ODBC Driver 18. macOS also needs `unixODBC`; Windows needs Microsoft's ODBC driver installed. |
+| PostgreSQL | `psycopg[binary]` (Psycopg 3) | Binary wheels bundle client libraries when available. If no wheel matches the platform/Python version, follow Psycopg's local-build requirements. |
+
+Psycopg binary wheel availability depends on the operating system, architecture, and Python version. Check the [official Psycopg installation guide](https://www.psycopg.org/psycopg3/docs/basic/install.html) for current platform support and source-build requirements. This project has not live-tested every PostgreSQL server/platform combination.
 
 After installing a driver and its native libraries, restart the MCP client so the local MCP process inherits the updated environment.
 
@@ -87,4 +90,4 @@ uv run database-mcp
 uv run database-mcp
 ```
 
-The process is normally started and managed by Codex, Cursor, WorkBuddy, or the locally verified Yonyou Intelligent Delivery Platform setup using a local STDIO configuration. Do not run it in a hosted workspace if the database is reachable only from the user's computer or VPN.
+The process is normally started and managed by Codex, Cursor, WorkBuddy, Claude Code, or the locally verified Yonyou Intelligent Delivery Platform setup using a local STDIO configuration. Do not run it in a hosted workspace if the database is reachable only from the user's computer or VPN.

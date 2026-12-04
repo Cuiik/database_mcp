@@ -50,6 +50,17 @@ def connect_database(profile: ConnectionProfile) -> Any:
                 autocommit=False,
             )
 
+        if profile.engine == "postgres":
+            driver = importlib.import_module("psycopg")
+            return driver.connect(
+                host=profile.host,
+                port=profile.port,
+                user=profile.username,
+                password=profile.password,
+                dbname=profile.database,
+                autocommit=False,
+            )
+
         if profile.engine == "sqlserver":
             driver = importlib.import_module("pyodbc")
             odbc_driver = os.environ.get(

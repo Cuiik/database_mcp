@@ -353,11 +353,18 @@ class ChangeManager:
                     definition.get("primary_key"), definition.get("unique_constraints"),
                 )
                 if self._database.table_exists(alias, schema, table):
-                    raise WriteValidationError("The target table already exists; table creation was blocked.")
+                    raise WriteValidationError(
+                        "A same-named object already exists in the target schema; table creation was blocked."
+                    )
                 structure = None
                 backup_rows: list[dict[str, Any]] = []
                 exists_sql = table_exists_query(profile.engine)
-                exists_params = {"schema": schema, "table": table} if profile.engine == "oracle" else (schema, table)
+                if profile.engine == "oracle":
+                    exists_params = {"schema": schema, "table": table}
+                elif profile.engine == "postgres":
+                    exists_params = (schema, table, schema, table)
+                else:
+                    exists_params = (schema, table)
                 checks = [{"sql": exists_sql, "parameters": exists_params, "must_be_empty": True}]
             elif operation in {"add_column", "modify_column"}:
                 if set(definition) != {"column"}:

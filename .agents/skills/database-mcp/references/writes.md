@@ -48,7 +48,7 @@ Call `prepare_ddl(connection_alias, table, operation, definition, backup_directo
 - `modify_column`
 - `create_index`
 
-Common types: `integer`, `bigint`, `decimal`, `varchar`, `text`, `date`, `datetime`, `boolean`, and `binary`. `varchar` and `binary` lengths are 1–2,000. `decimal` precision is 1–38 and scale is 0 through precision. Table creation supports primary keys and unique constraints, but not foreign keys. Defaults must be scalar literals; raw SQL expressions such as `CURRENT_TIMESTAMP` are not accepted. SQL Server `modify_column` cannot change a default in the same operation.
+Common types: `integer`, `bigint`, `decimal`, `varchar`, `text`, `date`, `datetime`, `boolean`, and `binary`. PostgreSQL maps `binary` to `BYTEA`: omit `length`, because PostgreSQL does not support a BYTEA column length constraint; an explicit `length` is rejected instead of silently ignored. Other engines require `binary` length 1–2,000. `varchar` length is 1–2,000 for every engine. PostgreSQL `modify_column` uses `ALTER COLUMN` clauses, while other engines use their own syntax. `decimal` precision is 1–38 and scale is 0 through precision. Table creation supports primary keys and unique constraints, but not foreign keys. Defaults must be scalar literals; raw SQL expressions such as `CURRENT_TIMESTAMP` are not accepted. SQL Server `modify_column` cannot change a default in the same operation.
 
 Unique index creation is blocked when duplicate key values exist. Adding/modifying a column backs up all current table rows and structure. Creating an index backs up table/index metadata. Creating a table checks that the name is unused and backs up the proposed definition and preflight result.
 

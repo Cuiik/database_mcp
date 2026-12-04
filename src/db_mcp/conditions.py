@@ -7,7 +7,7 @@ class ConditionError(ValueError):
     """Raised when a structured WHERE condition is invalid."""
 
 
-_ENGINES = {"oracle", "dameng", "mysql", "sqlserver"}
+_ENGINES = {"oracle", "dameng", "mysql", "sqlserver", "postgres"}
 _BINARY_OPERATORS = {"=", "!=", "<>", ">", ">=", "<", "<=", "like", "not like"}
 
 
@@ -43,7 +43,7 @@ def compile_where(where: Any, engine: str) -> tuple[str, tuple[Any, ...] | dict[
             name = f"p{index}"
             named[name] = value
             return f":{name}"
-        if engine == "mysql":
+        if engine in {"mysql", "postgres"}:
             return "%s"
         return "?"
 

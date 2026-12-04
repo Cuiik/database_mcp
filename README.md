@@ -1,6 +1,6 @@
 # Database MCP
 
-Database MCP 是一个运行在使用者本机的 Python STDIO MCP，用于安全地访问 Oracle、达梦、MySQL 和 SQL Server。客户端启动 MCP 后，数据库流量通过本机网络发送；如果数据库只能通过 VPN 访问，请在运行 MCP 的电脑上连接 VPN。
+Database MCP 是一个运行在使用者本机的 Python STDIO MCP，用于安全地访问 Oracle、达梦、MySQL、SQL Server 和 PostgreSQL。客户端启动 MCP 后，数据库流量通过本机网络发送；如果数据库只能通过 VPN 访问，请在运行 MCP 的电脑上连接 VPN。
 
 ## 功能
 
@@ -23,7 +23,7 @@ Database MCP 是一个运行在使用者本机的 Python STDIO MCP，用于安�
 uv sync --extra mysql
 ```
 
-将 `mysql` 替换为 `oracle`、`dameng` 或 `sqlserver`；需要多个驱动时可重复指定 `--extra`。
+将 `mysql` 替换为 `oracle`、`dameng`、`sqlserver` 或 `postgres`；需要多个驱动时可重复指定 `--extra`。PostgreSQL 驱动使用 Psycopg 3。
 
 配置本地连接：
 
@@ -39,7 +39,7 @@ uv run database-mcp configure
 uv run database-mcp
 ```
 
-日常使用通常由 Codex、Cursor、WorkBuddy 或智能交付平台等客户端通过 STDIO 启动和管理 MCP。客户端配置步骤见[客户端接入说明](docs/clients/)；数据库驱动、连接配置和 VPN 要在运行 MCP 的本机准备。
+日常使用通常由 Codex、Cursor、WorkBuddy、Claude Code 或智能交付平台等客户端通过 STDIO 启动和管理 MCP。客户端配置步骤见[客户端接入说明](docs/clients/)；数据库驱动、连接配置和 VPN 要在运行 MCP 的本机准备。
 
 ## 安装 Agent Skill
 
@@ -64,7 +64,7 @@ mkdir -p "$HOME/.agents/skills"
 cp -R .agents/skills/database-mcp "$HOME/.agents/skills/"
 ```
 
-复制完成后重启或重新加载 Agent 客户端。WorkBuddy 使用 Connector 包装 Skill 的方式，请按 [`references/clients.md`](.agents/skills/database-mcp/references/clients.md) 中的 WorkBuddy 章节操作。其他客户端也应使用其支持的 Skill 安装位置。
+复制完成后重启或重新加载 Agent 客户端。WorkBuddy 使用 Connector 包装 Skill 的方式，请按 [`references/clients.md`](.agents/skills/database-mcp/references/clients.md) 中的 WorkBuddy 章节操作。Claude Code 请将整个目录复制到用户级 `~/.claude/skills/database-mcp/`，或项目级 `.claude/skills/database-mcp/`；仓库的 `.agents/skills/` 不会被 Claude Code 自动发现。MCP 注册与 Skill 安装分别配置，详见 [Claude Code 接入](docs/clients/claude-code.md)。
 
 MCP 服务仍需在各自客户端单独注册，并在运行 MCP 的电脑上安装所需驱动、配置数据库连接；参见[安装和本地连接](docs/installation.md)及[客户端接入说明](docs/clients/)。
 
@@ -100,6 +100,7 @@ MCP 服务仍需在各自客户端单独注册，并在运行 MCP 的电脑上�
 - [Codex 接入](docs/clients/codex.md)
 - [Cursor 接入](docs/clients/cursor.md)
 - [WorkBuddy 接入](docs/clients/workbuddy.md)
+- [Claude Code 接入](docs/clients/claude-code.md)
 
 ## 许可证
 

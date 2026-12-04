@@ -211,7 +211,12 @@ class DatabaseService:
     def table_exists(self, alias: str, schema: str, table: str) -> bool:
         profile = self._profile(alias)
         sql = table_exists_query(profile.engine)
-        params: Any = {"schema": schema, "table": table} if profile.engine == "oracle" else (schema, table)
+        if profile.engine == "oracle":
+            params: Any = {"schema": schema, "table": table}
+        elif profile.engine == "postgres":
+            params = (schema, table, schema, table)
+        else:
+            params = (schema, table)
         return bool(self._execute(alias, "CHECK_TABLE_EXISTS", sql, params, max_rows=1)["rows"])
 
     def query_readonly(self, alias: str, sql: str, parameters: Any = None) -> dict[str, Any]:

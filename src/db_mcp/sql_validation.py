@@ -13,7 +13,7 @@ _ENGINE_DIALECTS = {
     "dameng": "oracle",
     "mysql": "mysql",
     "sqlserver": "tsql",
-    # Parser-only alias used to keep the validator safe for DML CTE syntax.
+    # PostgreSQL is a supported connection engine and uses its native SQL grammar.
     "postgres": "postgres",
 }
 _FORBIDDEN_STATEMENTS = (

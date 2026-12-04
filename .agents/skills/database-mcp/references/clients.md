@@ -4,7 +4,7 @@ Read this reference when the user asks to install, connect, enable, start, or tr
 
 ## Interactive setup
 
-1. If the client is not clear from the request, ask which one they use: **Codex, Cursor, WorkBuddy, or the Yonyou Intelligent Delivery Platform**. Do not ask if they already named it.
+1. If the client is not clear from the request, ask which one they use: **Codex, Cursor, WorkBuddy, Claude Code, or the Yonyou Intelligent Delivery Platform**. Do not ask if they already named it.
 2. Determine Windows or macOS from context when possible. Ask only if it is unknown and changes the paths or commands.
 3. Ask for the MCP project path and the full `uv` command only if they are needed and not already known.
 4. Explain that all of these clients run the same local Python STDIO MCP. Their differences are the MCP config location and Skill discovery/package method.
@@ -34,9 +34,9 @@ From the MCP project directory, install the core package and only the database d
 uv sync --extra mysql
 ```
 
-Replace `mysql` with `oracle`, `dameng`, or `sqlserver`; pass multiple `--extra` options for multiple drivers. Confirm Python 3.11 or 3.12 and `uv` are available. Driver-specific native requirements are in [connection guidance](connections.md).
+Replace `mysql` with `oracle`, `dameng`, `sqlserver`, or `postgres`; pass multiple `--extra` options for multiple drivers. Confirm Python 3.11 or 3.12 and `uv` are available. Driver-specific native requirements are in [connection guidance](connections.md).
 
-This repository packages the distributable Skill at `.agents/skills/database-mcp/`, including all files in this directory and `references/`. For Codex and Cursor, copy this entire directory to the global `~/.agents/skills/database-mcp/` location so it is available across projects. Do not copy the Skill into every business project. WorkBuddy uses its Connector packaging flow described below.
+This repository packages the distributable Skill at `.agents/skills/database-mcp/`, including all files in this directory and `references/`. For Codex and Cursor, copy this entire directory to the global `~/.agents/skills/database-mcp/` location so it is available across projects. For Claude Code, copy the entire directory to `~/.claude/skills/database-mcp/` or the current project's `.claude/skills/database-mcp/`; `.agents/skills/` is not Claude Code's automatic discovery path. Do not copy the Skill into every business project. WorkBuddy uses its Connector packaging flow described below.
 
 Read-connection selection is scoped to the current conversation, not the user-level `~/AGENTS.md` or client configuration. A new conversation starts without a selected alias; after `list_connections`, the user may choose a current-conversation default or a one-task profile. Do not carry a conversation binding across chats. If the current conversation has no binding, use the regular numbered connection-selection flow.
 
@@ -103,6 +103,28 @@ WorkBuddy connects an MCP through a Connector package. Configure one local STDIO
 WorkBuddy's Connector package uses `connector-meta.json`, `mcp.json`, `icon.svg`, and `skills/database-mcp/SKILL.md`. Copy the full global Skill folder into `skills/database-mcp/` when the Connector packaging workflow supports its `references/` files, preserving relative paths. WorkBuddy documents the `SKILL.md` entry but does not guarantee sibling references are automatically loaded. Verify the installed workflow before relying on them. `cwd` requires WorkBuddy 4.22.15 or newer.
 
 Use the full `uv` path if the WorkBuddy process cannot resolve it. Use `${VAR}` only for locally configured environment values; never write a real database password into a Connector package. Restart/reconnect the Connector and verify `list_connections`.
+
+## Claude Code
+
+Use **user scope** for a personal database MCP. Claude Code stores it in `~/.claude.json` and makes it available across the user's projects. Replace the placeholder with the absolute path to the local MCP project:
+
+```powershell
+claude mcp add --scope user --transport stdio `
+  --env "DB_MCP_PROJECT_ROOT=<ABSOLUTE_MCP_PROJECT_PATH>" local-database `
+  -- uv run --project "<ABSOLUTE_MCP_PROJECT_PATH>" database-mcp
+```
+
+```bash
+claude mcp add --scope user --transport stdio \
+  --env "DB_MCP_PROJECT_ROOT=<ABSOLUTE_MCP_PROJECT_PATH>" local-database \
+  -- uv run --project "<ABSOLUTE_MCP_PROJECT_PATH>" database-mcp
+```
+
+If Claude Code cannot find `uv`, use its full executable path. Project scope is available with `--scope project`; it writes `.mcp.json` to the current project and asks the user to trust/approve the server. Do not commit a machine-specific absolute MCP path or database credentials.
+
+Run `claude mcp list` and `claude mcp get local-database` to inspect registration, then reload Claude Code and use `/mcp` to confirm tool visibility. Registration, tool visibility, a loaded connection profile, and a successful database operation are different states.
+
+To install this Skill, copy this complete folder, including `references/`, to `~/.claude/skills/database-mcp/` (user scope) or the current project's `.claude/skills/database-mcp/` (project scope). Installing the Skill does not register or start the MCP. See the official [MCP](https://code.claude.com/docs/en/mcp) and [Skills](https://code.claude.com/docs/en/skills) guides.
 
 ## Yonyou Intelligent Delivery Platform (智能交付平台 / yonyou-bridge)
 

@@ -18,6 +18,8 @@ Read this reference when choosing a read tool or composing a non-trivial query.
 
 For Dameng, schema discovery reads `SYS.SYSOBJECTS` with `TYPE$ = 'SCH'`. If the catalog query fails, report the sanitized error returned by the MCP. It includes the driver exception class but omits raw driver text; do not guess the cause or silently fall back to a narrower source.
 
+For PostgreSQL, schema discovery uses `information_schema.schemata`, which only includes schemas visible to the connected role. Report the returned total as that role's visible schema count; an omitted schema may exist but be hidden by permissions. Foreign-key column pairs and unique-index key columns are read from PostgreSQL catalogs, with composite key columns matched by ordinal position.
+
 When the user supplies an exact schema and table, use those names directly. For a simple `SELECT *` read, call `select_table` with the supplied schema and table; for structure, call `describe_table`. Do not call `list_schemas` as a prerequisite. If discovery omits a schema the user identifies, say it was absent from the returned list, then check the target directly with `list_tables`, `describe_table`, or the requested read on the same connection. If `describe_table` explicitly says not found/not visible or `list_tables` returns no matching table, report that no matching object was returned for this connection; do not claim database-wide absence. A successful `select_table` with columns but zero rows is an empty data page, not a missing table. Report connection, authentication, permission, and other tool errors as errors rather than as absence.
 
 Table reads default to 100 rows per page and return no more than 1,000 rows per call. A `select_table` result is one page, not a total row count; report only the rows returned and the page used unless a separate count was requested and obtained. Use the profile's default schema when one exists; otherwise ask the user for a schema. Use exact metadata names when available.
@@ -34,5 +36,6 @@ Bind values separately; never interpolate values into SQL:
 | Dameng | `?` with an ordered list |
 | MySQL | `%s` with an ordered list, or `%(name)s` with an object |
 | SQL Server | `?` with an ordered list |
+| PostgreSQL | `%s` with an ordered list |
 
 The result is capped at 1,000 rows and reports whether it was truncated. Inline literals remain in the project-local SQL log, so never put secrets directly in the query; use bind parameters.

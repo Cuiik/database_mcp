@@ -8,8 +8,8 @@ from typing import Any
 from .config import connection_profile_exists, save_connection_profile
 
 
-_ENGINES = ("oracle", "dameng", "mysql", "sqlserver")
-_DEFAULT_PORTS = {"oracle": 1521, "dameng": 5236, "mysql": 3306, "sqlserver": 1433}
+_ENGINES = ("oracle", "dameng", "mysql", "sqlserver", "postgres")
+_DEFAULT_PORTS = {"oracle": 1521, "dameng": 5236, "mysql": 3306, "sqlserver": 1433, "postgres": 5432}
 _FIELD_KEYS = ("name", "engine", "host", "port", "username", "role", "catalog", "schema")
 
 
@@ -61,7 +61,7 @@ def _field_info(field: str, values: dict[str, Any]) -> tuple[str, str | None, bo
     if field == "catalog":
         if engine == "oracle":
             return "Oracle 服务名", values.get("service_name"), False, "service_name"
-        return "数据库/目录名", values.get("database"), True, "database"
+        return "数据库/目录名", values.get("database"), engine != "postgres", "database"
     if field == "schema":
         return "默认 schema", values.get("schema"), True, "schema"
     raise ValueError(f"Unknown connection field: {field}")
