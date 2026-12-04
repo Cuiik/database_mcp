@@ -41,6 +41,33 @@ uv run database-mcp
 
 日常使用通常由 Codex、Cursor、WorkBuddy 或智能交付平台等客户端通过 STDIO 启动和管理 MCP。客户端配置步骤见[客户端接入说明](docs/clients/)；数据库驱动、连接配置和 VPN 要在运行 MCP 的本机准备。
 
+## 安装 Agent Skill
+
+仓库包含可分发的 Skill 源文件：[`.agents/skills/database-mcp/`](.agents/skills/database-mcp/)，包括入口 `SKILL.md` 和 `references/` 中的详细指引。Skill 用于指导 Agent 操作数据库及接入 MCP；它不会安装、注册或启动 MCP 服务，也不包含数据库连接配置或密码。
+
+仓库当前为私有仓库；克隆前需要仓库所有者授予 GitHub 访问权限：
+
+```shell
+git clone https://github.com/Cuiik/database_mcp.git
+```
+
+Codex 和 Cursor 可从用户级 `~/.agents/skills/` 发现 Skill。进入克隆后的仓库根目录，将整个 `database-mcp` 文件夹复制过去，保留 `references/`：
+
+```powershell
+$skillRoot = Join-Path $HOME ".agents\skills"
+New-Item -ItemType Directory -Force $skillRoot | Out-Null
+Copy-Item -Path ".agents\skills\database-mcp" -Destination $skillRoot -Recurse -Force
+```
+
+```bash
+mkdir -p "$HOME/.agents/skills"
+cp -R .agents/skills/database-mcp "$HOME/.agents/skills/"
+```
+
+复制完成后重启或重新加载 Agent 客户端。WorkBuddy 使用 Connector 包装 Skill 的方式，请按 [`references/clients.md`](.agents/skills/database-mcp/references/clients.md) 中的 WorkBuddy 章节操作。其他客户端也应使用其支持的 Skill 安装位置。
+
+MCP 服务仍需在各自客户端单独注册，并在运行 MCP 的电脑上安装所需驱动、配置数据库连接；参见[安装和本地连接](docs/installation.md)及[客户端接入说明](docs/clients/)。
+
 ## Agent 使用规则
 
 ### 连接选择
@@ -69,6 +96,7 @@ uv run database-mcp
 ## 文档
 
 - [安装和本地连接](docs/installation.md)
+- [database-mcp Skill](.agents/skills/database-mcp/SKILL.md)
 - [Codex 接入](docs/clients/codex.md)
 - [Cursor 接入](docs/clients/cursor.md)
 - [WorkBuddy 接入](docs/clients/workbuddy.md)

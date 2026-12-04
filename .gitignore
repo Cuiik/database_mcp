@@ -33,10 +33,15 @@ htmlcov/
 /dist/
 *.egg-info/
 
-# Internal project instructions and development records
+# OpenSpec records and local agent data
 /openspec/
-/AGENTS.md
 /.codex/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/database-mcp/
+/.agents/skills/database-mcp/*
+!/.agents/skills/database-mcp/**
 /tests/
 /docs/distribution.md
 
