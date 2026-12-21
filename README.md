@@ -54,7 +54,7 @@ uv run database-mcp
 
 仓库包含可分发的 Skill 源文件：[`.agents/skills/database-mcp/`](.agents/skills/database-mcp/)，包括入口 `SKILL.md` 和 `references/` 中的详细指引。Skill 用于指导 Agent 操作数据库及接入 MCP；它不会安装、注册或启动 MCP 服务，也不包含数据库连接配置或密码。
 
-仓库当前为私有仓库；克隆前需要仓库所有者授予 GitHub 访问权限：
+克隆仓库到本机。若使用私有副本，请先获取该仓库的 GitHub 访问权限：
 
 ```shell
 git clone https://github.com/Cuiik/database_mcp.git
@@ -115,4 +115,4 @@ MCP 服务仍需在各自客户端单独注册，并在运行 MCP 的电脑上�
 
 ## 许可证
 
-当前仓库没有声明许可证。将仓库设为私有不等于授予公开使用或再分发权限；公开发布或授权他人分发前，需要先确定许可证并添加 `LICENSE` 文件。
+本项目使用 [MIT License](LICENSE)。使用、修改和分发代码时，请保留许可证及版权声明。版权声明中的名称为 `Cuiik`。
