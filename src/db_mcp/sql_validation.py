@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from sqlglot import exp, parse
-from sqlglot.errors import ErrorLevel, ParseError
+from sqlglot.errors import ErrorLevel, ParseError, TokenError
 
 
 class QueryRejected(ValueError):
@@ -40,7 +40,7 @@ def validate_read_query(sql: str, engine: str) -> str:
 
     try:
         statements = parse(sql, read=dialect, error_level=ErrorLevel.RAISE)
-    except ParseError as exc:
+    except (ParseError, TokenError) as exc:
         raise QueryRejected("The SQL could not be classified safely.") from exc
 
     if len(statements) != 1 or statements[0] is None:

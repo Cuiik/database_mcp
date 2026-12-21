@@ -37,3 +37,5 @@
 - Read-only connection reuse is scoped to the current conversation only. Never persist a selected alias in a user-level AGENTS file or inherit it into a new conversation; allow the user to choose a session default, a one-task profile, or an explicit one-task override.
 - Maintain setup instructions for Codex, Cursor, WorkBuddy, and Claude Code. Client setup differences belong in `docs/clients/` and must not fork the safety rules.
 - Changes to connection setup, tool behavior, prompts, logs, backups, or supported clients must update the packaged Skill and relevant project docs/OpenSpec. Keep the maintainer's global Skill installation synchronized when those shared instructions change.
+- For Dameng operational inspection use `inspect_dameng` with the relevant scopes. Report failed or truncated checks and never infer a healthy instance from missing results. Runtime parameter changes and instance backup/restore are outside the tool's scope.
+- Use `describe_dameng_object` for exact Dameng catalog objects and `describe_table` for table keys and indexes. Treat missing visible objects and failed catalog queries separately.

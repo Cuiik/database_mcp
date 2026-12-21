@@ -5,6 +5,7 @@ from typing import Any, Callable, Sequence
 
 from .audit import AuditLogger
 from .config import ConnectionProfile
+from .dameng_inspection import IDENTITY_SQL, OBJECT_SECTIONS, OBJECT_SQL, inspection_checks
 from .queries import (
     DEFAULT_SCHEMA_PAGE_SIZE,
     MAX_SCHEMA_PAGE_SIZE,
@@ -234,6 +235,52 @@ class DatabaseService:
             )
             raise
         return self._execute(alias, "QUERY_READONLY", validated, parameters, max_rows=1000)
+
+    def inspect_dameng(
+        self, alias: str, scopes: list[str] | None = None, parameter_name: str | None = None
+    ) -> dict[str, Any]:
+        if self._profile(alias).engine != "dameng":
+            raise QueryError("Dameng inspection requires a Dameng connection.")
+        selected, checks = inspection_checks(scopes, parameter_name)
+        identity = self._execute(alias, "DAMENG_IDENTITY", IDENTITY_SQL, max_rows=1)
+        results = []
+        for scope, name, sql, parameters in checks:
+            try:
+                result = self._execute(alias, f"DAMENG_INSPECT_{name.upper()}", sql, parameters, max_rows=200)
+                results.append({"scope": scope, "name": name, "status": "ok", **result})
+            except DatabaseOperationError as exc:
+                results.append({"scope": scope, "name": name, "status": "failed", "error": str(exc)})
+        return {"scopes": selected, "identity": identity, "checks": results}
+
+    def describe_dameng_object(self, alias: str, schema: str, object_name: str) -> dict[str, Any]:
+        if self._profile(alias).engine != "dameng":
+            raise QueryError("Dameng object description requires a Dameng connection.")
+        if any(not isinstance(value, str) or not value.strip() or "\x00" in value for value in (schema, object_name)):
+            raise QueryError("An exact schema and object name are required.")
+        parameters = (schema, object_name)
+        objects = self._execute(alias, "DAMENG_OBJECTS", OBJECT_SQL, parameters)
+        types = {
+            str(value).upper()
+            for row in objects["rows"]
+            for key, value in row.items()
+            if key.upper() == "OBJECT_TYPE"
+        }
+        sections = {}
+        names = []
+        if types & {"TABLE", "VIEW"}:
+            names.append("columns")
+        if "TABLE" in types:
+            names.append("statistics")
+        if "SEQUENCE" in types:
+            names.append("sequence")
+        for name in names:
+            try:
+                result = self._execute(alias, f"DAMENG_OBJECT_{name.upper()}", OBJECT_SECTIONS[name], parameters)
+                sections[name] = {"status": "ok", **result}
+            except DatabaseOperationError as exc:
+                sections[name] = {"status": "failed", "error": str(exc)}
+        return {"schema": schema, "object_name": object_name, "found": bool(objects["rows"]),
+                "objects": objects, "sections": sections}
 
     def list_schemas(
         self,

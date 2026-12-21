@@ -29,6 +29,8 @@ Use this skill for database work through the local STDIO MCP. The MCP runs on th
 - When choosing or setting up a database connection, read [connection and platform guidance](references/connections.md).
 - When installing, connecting, or troubleshooting this MCP in an agent app, read [agent-client setup guidance](references/clients.md). If the client is unclear, ask whether the user uses Codex, Cursor, WorkBuddy, Claude Code, or the Yonyou Intelligent Delivery Platform.
 - Before writing or adapting a raw read query, read [query guidance](references/queries.md).
+- For Dameng instance identity, space, sessions, locks, performance, or runtime parameters, read [Dameng inspection guidance](references/dameng-inspection.md) and use `inspect_dameng`.
+- For a named Dameng view, sequence, or object status, use `describe_dameng_object` as described in the same reference.
 - Before any mutation, read [write, backup, and confirmation guidance](references/writes.md).
 
 Do not load every reference for a simple read. Keep the constraints in this entry point even when using supporting references.

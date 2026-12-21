@@ -18,6 +18,14 @@ from .terminal import open_connection_setup_terminal as launch_connection_setup_
 SERVER_INSTRUCTIONS = """Local database MCP. At the start of each database task call list_connections. Within the current conversation, if a read alias has been selected and remains loaded, reuse it without asking again; a new conversation begins unbound and must ask which saved connection to use or guide the user to configure one. An explicitly named different alias for one task is a one-task override; change the conversation default only when the user explicitly asks. Never persist or inherit a read alias across conversations. This is workflow separation, not database authorization; all loaded profiles remain selectable. Prefer schema/table tools for simple inspection and use query_readonly only for complex reads. If the user supplies an exact schema and table, use those identifiers directly instead of requiring list_schemas first. Report list_schemas total_count, page, returned_count, and has_more; do not fetch every page unless the user asks for the full list. Treat list_schemas as discovery only; absence from its rows is not proof that a named schema is nonexistent. Check the truncated field on metadata and query results, including the per-section truncated map on describe_table, and describe truncated results as partial. When the user chooses profile-file plus system credential-store setup, use open_connection_setup_terminal to launch the visible local wizard; never call it before that choice or for environment-variable setup. For every write, collect the target, structured conditions/values, and a backup directory outside the MCP project; ask for that directory each time unless the user chose to reuse it in this session. Call a prepare tool first, show the target, operation, match/insert counts, sample, and exact backup path, then wait for the user's explicit confirmation before calling execute_prepared_change with the returned phrase. A ticket applies only to that exact prepared group. Never invent raw UPDATE, INSERT, or DDL requests. No delete operation is available."""
 
 
+SERVER_INSTRUCTIONS += (
+    " For Dameng operational inspection use inspect_dameng with only the requested scopes. "
+    "Report failed or truncated checks explicitly and do not infer a healthy instance from missing results. "
+    "The tool reads runtime parameters and cannot modify them. For exact Dameng view or sequence "
+    "metadata use describe_dameng_object. A missing catalog match means no object was visible to the connection."
+)
+
+
 def create_server(
     database: DatabaseService | None = None,
     changes: ChangeManager | None = None,
@@ -107,6 +115,24 @@ def create_server(
         parameters: list[Any] | dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         return database.query_readonly(connection_alias, sql, parameters)
+
+    @server.tool(description=(
+        "Inspect a Dameng connection using fixed read-only checks. Scopes are basic, space, session, "
+        "lock, performance, parameter, or all. Defaults to basic. An optional exact parameter_name "
+        "requires the parameter scope. Reports per-check failures and truncation; never changes parameters."
+    ))
+    def inspect_dameng(
+        connection_alias: str, scopes: list[str] | None = None, parameter_name: str | None = None
+    ) -> dict[str, Any]:
+        return database.inspect_dameng(connection_alias, scopes, parameter_name)
+
+    @server.tool(description=(
+        "Describe an exact Dameng catalog object using bound schema and object names. "
+        "Returns visible object status and applicable columns, statistics, or sequence metadata. "
+        "Use describe_table for table keys and indexes."
+    ))
+    def describe_dameng_object(connection_alias: str, schema: str, object_name: str) -> dict[str, Any]:
+        return database.describe_dameng_object(connection_alias, schema, object_name)
 
     @server.tool(description="Prepare a single or batch UPDATE with structured assignments and WHERE conditions; backs up matched rows before preview.")
     def prepare_update(

@@ -5,6 +5,7 @@ Database MCP 是一个运行在使用者本机的 Python STDIO MCP，用于安�
 ## 功能
 
 - 查看数据库 schema、表和表结构；对简单表查询使用专用工具。
+- 对达梦执行实例、空间、会话、锁、性能及运行参数的只读巡检，按检查项报告权限错误和截断。
 - 使用经过校验的只读 SQL 执行复杂查询。
 - 通过结构化参数执行受控的 `UPDATE`、`INSERT` 和 DDL 操作。
 - 记录每次 SQL 执行尝试，并在写操作前生成要求的数据备份或变更记录。
@@ -96,6 +97,7 @@ MCP 服务仍需在各自客户端单独注册，并在运行 MCP 的电脑上�
 ## 文档
 
 - [安装和本地连接](docs/installation.md)
+- [达梦 Skill 能力对照和巡检说明](docs/dameng-inspection.md)
 - [database-mcp Skill](.agents/skills/database-mcp/SKILL.md)
 - [Codex 接入](docs/clients/codex.md)
 - [Cursor 接入](docs/clients/cursor.md)
