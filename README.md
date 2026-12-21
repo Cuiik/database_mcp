@@ -44,6 +44,14 @@ uv run database-mcp
 
 ## 安装 Agent Skill
 
+### 让 Agent 协助安装
+
+将下面这段提示词发给你的 Agent。完整的选择和操作步骤见 [Agent 安装提示词](docs/agent-install-prompt.md)。
+
+```text
+请从 https://github.com/Cuiik/database_mcp.git 安装 Database MCP 和 database-mcp Skill。先确认我的客户端、安装目录和数据库类型，阅读仓库的 docs/agent-install-prompt.md 并按其中的流程操作。保留已有配置，安装完整 Skill 到对应的用户目录，按客户端注册本机 MCP，最后引导我重载并验证。密码只在本机安全输入。
+```
+
 仓库包含可分发的 Skill 源文件：[`.agents/skills/database-mcp/`](.agents/skills/database-mcp/)，包括入口 `SKILL.md` 和 `references/` 中的详细指引。Skill 用于指导 Agent 操作数据库及接入 MCP；它不会安装、注册或启动 MCP 服务，也不包含数据库连接配置或密码。
 
 仓库当前为私有仓库；克隆前需要仓库所有者授予 GitHub 访问权限：
@@ -97,6 +105,7 @@ MCP 服务仍需在各自客户端单独注册，并在运行 MCP 的电脑上�
 ## 文档
 
 - [安装和本地连接](docs/installation.md)
+- [Agent 安装提示词](docs/agent-install-prompt.md)
 - [达梦 Skill 能力对照和巡检说明](docs/dameng-inspection.md)
 - [database-mcp Skill](.agents/skills/database-mcp/SKILL.md)
 - [Codex 接入](docs/clients/codex.md)
