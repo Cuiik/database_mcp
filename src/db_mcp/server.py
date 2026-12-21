@@ -7,6 +7,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from .audit import AuditLogger
+from .bridge_context import has_bridge_ancestor
 from .changes import ChangeManager
 from .config import load_connections
 from .drivers import connect_database
@@ -26,18 +27,37 @@ SERVER_INSTRUCTIONS += (
 )
 
 
+def _bridge_readonly_enabled() -> bool:
+    home = os.environ.get("CODEX_HOME", "").replace("\\", "/").lower().rstrip("/")
+    bridge_home = home.endswith("/yonyou-bridge/codex-home") or "/yonyou-bridge/codex-home-sessions/" in home
+    return os.environ.get("DB_MCP_BRIDGE_READONLY") == "1" and (bridge_home or has_bridge_ancestor())
+
+
+class _BridgeReadOnlyAudit:
+    """The explicitly opted-in bridge serves reads without writing local SQL logs."""
+
+    def __init__(self, project_root: Path) -> None:
+        self.project_root = project_root
+
+    def log_statement(self, **kwargs: Any) -> None:
+        pass
+
+
 def create_server(
     database: DatabaseService | None = None,
     changes: ChangeManager | None = None,
 ) -> FastMCP:
     root = Path(os.environ.get("DB_MCP_PROJECT_ROOT", Path.cwd())).expanduser().resolve()
+    bridge_readonly = _bridge_readonly_enabled()
     if database is None:
-        audit = AuditLogger(root)
+        audit = _BridgeReadOnlyAudit(root) if bridge_readonly else AuditLogger(root)
         database = DatabaseService(load_connections(), audit, connect_database)
     if changes is None:
         changes = ChangeManager(database)
 
-    server = FastMCP("local-database-mcp", instructions=SERVER_INSTRUCTIONS)
+    instructions = ("This bridge connection exposes read-only database tools. Write and setup tools are unavailable."
+                    if bridge_readonly else SERVER_INSTRUCTIONS)
+    server = FastMCP("local-database-mcp", instructions=instructions)
 
     @server.tool(description="List configured named database connections. Does not display credentials.")
     def list_connections() -> list[dict[str, str]]:
@@ -174,5 +194,8 @@ def create_server(
     def execute_prepared_change(ticket_id: str, confirmation: str) -> dict[str, Any]:
         return changes_manager.execute_prepared(ticket_id, confirmation)
 
+    if bridge_readonly:
+        for name in ("open_connection_setup_terminal", "prepare_update", "prepare_insert", "prepare_ddl", "execute_prepared_change"):
+            server.remove_tool(name)
     changes_manager = changes
     return server

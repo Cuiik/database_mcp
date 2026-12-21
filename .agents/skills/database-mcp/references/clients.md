@@ -128,27 +128,24 @@ To install this Skill, copy this complete folder, including `references/`, to `~
 
 ## Yonyou Intelligent Delivery Platform (智能交付平台 / yonyou-bridge)
 
-This client runs a bridge-managed Codex engine. Do not edit the generated engine config: `%APPDATA%\yonyou-bridge\codex-home\config.toml` is fully rewritten on every start (its header says so), so an entry added there is lost on the next launch. Use the user-scope MCP file instead:
+This client runs a bridge-managed Codex engine. The bridge regenerates its engine config at startup, so do not edit `%APPDATA%\yonyou-bridge\codex-home\config.toml` directly.
 
-- User scope: add the server to the top-level `mcpServers` object in `~/.claude.json` (on Windows `%USERPROFILE%\.claude.json`). When the bridge launches the engine it reads this file and injects each `command`/`args`/`env` entry as `[mcp_servers.<name>]`. It takes effect on the next engine launch, not in the session that is already running.
-- Project scope: `<workspace>/.mcp.json` is **not** injected into the local workbench; it is only read by Claude Code and Cursor. Adding the server there does not make the database tools available in this client.
-- Only STDIO entries are injected. An entry with `"type": "http"` and a `url` is skipped by the local workbench, and the server must expose a launch command instead (use a STDIO proxy if the server is HTTP-only).
-
-Add or append this entry to `mcpServers`, keeping the existing entries:
+On Windows, add or update the top-level `mcpServers.local_database` entry in `%USERPROFILE%\.claude.json`. Back up the file first and preserve all other entries. This file is also read by Claude Code. Use the installed executable to avoid writes to the uv cache in the bridge sandbox.
 
 ```json
 "local_database": {
-  "command": "uv",
-  "args": ["run", "--project", "<ABSOLUTE_MCP_PROJECT_PATH>", "database-mcp"],
+  "command": "<ABSOLUTE_MCP_PROJECT_PATH>/.venv/Scripts/database-mcp.exe",
+  "args": ["serve"],
   "env": {
-    "DB_MCP_PROJECT_ROOT": "<ABSOLUTE_MCP_PROJECT_PATH>"
+    "DB_MCP_PROJECT_ROOT": "<ABSOLUTE_MCP_PROJECT_PATH>",
+    "DB_MCP_BRIDGE_READONLY": "1"
   }
 }
 ```
 
-Use `<ABSOLUTE_MCP_PROJECT_PATH>` for the local MCP project path. Use the full `uv` executable path when the bridge cannot resolve `uv`. Back up `~/.claude.json` before editing, preserve all other keys, and keep the JSON valid. The file is shared with Claude Code, so an entry added here is also visible there.
+The opt-in disables local SQL audit files and hides write and setup tools only when the bridge home or Windows YonyouBridge.exe ancestry is detected. Other clients retain normal audit and write controls. If the bridge cannot be identified, normal controls remain active. Run `uv sync` in the project first to create the executable. The bridge injects user-scope STDIO entries on its next engine launch. Project `.mcp.json` and HTTP entries are not injected.
 
-Restart the client (or relaunch the engine), open a new conversation, and confirm the database tools are visible. `/mcp` in the new conversation shows the server status and available tools. The Skill is discovered from the global `~/.agents/skills/database-mcp/` directory; do not copy it into each workspace.
+Restart the bridge engine and start a new conversation. Confirm the read tools are visible, then call `list_connections` and a permitted read query. A loaded profile alone does not prove database connectivity. The Skill is discovered under `~/.agents/skills/database-mcp/`.
 
 ## If the MCP does not start
 

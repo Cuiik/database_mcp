@@ -17,6 +17,7 @@ connections.json
 
 # Python environments and generated files
 /.venv/
+/.venv-bridge/
 /venv/
 /env/
 __pycache__/
